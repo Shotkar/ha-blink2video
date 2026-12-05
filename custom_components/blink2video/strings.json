@@ -1,0 +1,30 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Blink2Video",
+        "description": "Enter the server base URL and webhook secret. Only the status endpoint is queried.",
+        "data": {
+          "url": "Server URL",
+          "token": "Webhook secret",
+          "interval": "Polling interval (seconds)",
+          "stale_minutes": "Stale reading threshold (minutes)"
+        },
+        "data_description": {
+          "url": "Base URL without /webhook/status",
+          "token": "The secret from Settings > Access & automation",
+          "interval": "How frequently Home Assistant requests cached status",
+          "stale_minutes": "Age at which a reported camera reading is flagged stale"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Secret or trusted host rejected",
+      "cannot_connect": "Cannot retrieve valid status from Blink2Video",
+      "invalid_url": "Enter a valid base URL and non-empty secret"
+    },
+    "abort": {
+      "already_configured": "This server is already configured"
+    }
+  }
+}
