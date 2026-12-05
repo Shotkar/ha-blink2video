@@ -1,0 +1,58 @@
+blueprint:
+  name: Blink2Video bridge connection alert
+  description: Alert on a confirmed bridge disconnection and optionally on reconnection. Select the bridge Connectivity binary sensor only.
+  domain: automation
+  input:
+    bridge_sensor:
+      name: Bridge connectivity
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+              device_class: connectivity
+              integration: blink2video
+    delay_seconds:
+      name: Confirmation delay
+      default: 180
+      selector:
+        number:
+          min: 0
+          max: 3600
+          unit_of_measurement: s
+          mode: box
+    offline_action:
+      name: Disconnection action
+      description: Use alert_message in your notification.
+      selector:
+        action: {}
+    recovery_action:
+      name: Reconnection action
+      default: []
+      selector:
+        action: {}
+mode: queued
+max: 10
+triggers:
+  - trigger: state
+    entity_id: !input bridge_sensor
+    to: "off"
+    for:
+      seconds: !input delay_seconds
+    id: offline
+  - trigger: state
+    entity_id: !input bridge_sensor
+    from: "off"
+    to: "on"
+    id: recovered
+actions:
+  - variables:
+      alert_message: "{{ trigger.to_state.name }}: {{ 'bridge disconnected' if trigger.id == 'offline' else 'bridge reconnected' }}"
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: offline
+        sequence: !input offline_action
+      - conditions:
+          - condition: trigger
+            id: recovered
+        sequence: !input recovery_action

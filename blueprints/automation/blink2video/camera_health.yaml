@@ -1,0 +1,59 @@
+blueprint:
+  name: Blink2Video camera problem and recovery
+  description: Alert when a selected low-battery, offline or stale binary sensor stays on. Notify on confirmed recovery if enabled. Existing problems may alert when HA starts; this is intentional.
+  domain: automation
+  input:
+    problem_sensors:
+      name: Camera problem sensors
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: binary_sensor
+              integration: blink2video
+    delay_seconds:
+      name: Confirmation delay
+      default: 120
+      selector:
+        number:
+          min: 0
+          max: 3600
+          unit_of_measurement: s
+          mode: box
+    problem_action:
+      name: Problem notification action
+      description: Use alert_message in your notification message template.
+      selector:
+        action: {}
+    recovery_action:
+      name: Recovery notification action
+      description: Optional; use alert_message in the notification message.
+      default: []
+      selector:
+        action: {}
+mode: queued
+max: 30
+triggers:
+  - trigger: state
+    entity_id: !input problem_sensors
+    to: "on"
+    for:
+      seconds: !input delay_seconds
+    id: problem
+  - trigger: state
+    entity_id: !input problem_sensors
+    from: "on"
+    to: "off"
+    id: recovery
+actions:
+  - variables:
+      alert_message: "{{ trigger.to_state.name }}: {{ 'problem detected' if trigger.id == 'problem' else 'recovered' }}"
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: problem
+        sequence: !input problem_action
+      - conditions:
+          - condition: trigger
+            id: recovery
+        sequence: !input recovery_action

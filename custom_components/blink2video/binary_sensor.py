@@ -1,6 +1,6 @@
 from homeassistant.components.binary_sensor import BinarySensorEntity, BinarySensorDeviceClass
 from homeassistant.const import EntityCategory
-from .const import CONF_STALE, DEFAULT_STALE, DOMAIN
+from .const import CONF_STALE, DEFAULT_STALE, DOMAIN, setting
 from .entity import BlinkEntity, discover
 from .model import low_battery, offline, stale
 
@@ -9,6 +9,8 @@ class BlinkBinary(BlinkEntity, BinarySensorEntity):
     def __init__(self, entry, key, field, name, device_class=None):
         super().__init__(entry, key, field, name)
         self._attr_device_class = device_class
+        if field == "armed":
+            self._attr_icon = "mdi:shield-home-outline"
         if field == "stale":
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -20,7 +22,7 @@ class BlinkBinary(BlinkEntity, BinarySensorEntity):
         if self.field == "offline":
             return offline(data)
         if self.field == "stale":
-            return stale(data, self.entry.data.get(CONF_STALE, DEFAULT_STALE))
+            return stale(data, setting(self.entry, CONF_STALE, DEFAULT_STALE))
         value = data.get(self.field)
         return value if type(value) is bool else None
 

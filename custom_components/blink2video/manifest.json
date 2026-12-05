@@ -1,7 +1,7 @@
 {
   "domain": "blink2video",
   "name": "Blink2Video",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "config_flow": true,
   "documentation": "https://github.com/Shotkar/ha-blink2video",
   "issue_tracker": "https://github.com/Shotkar/ha-blink2video/issues",
