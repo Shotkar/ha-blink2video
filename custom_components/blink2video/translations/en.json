@@ -16,6 +16,20 @@
           "interval": "How frequently Home Assistant requests cached status",
           "stale_minutes": "Age at which a reported camera reading is flagged stale"
         }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect Blink2Video",
+        "description": "Enter the current webhook secret for this bridge. If access is rejected, also check the trusted-host setting. Existing devices and entities are retained.",
+        "data": {
+          "token": "Webhook secret"
+        }
+      },
+      "reconfigure": {
+        "title": "Replace webhook secret",
+        "description": "Enter the current webhook secret for this bridge. If access is rejected, also check the trusted-host setting. Existing devices and entities are retained.",
+        "data": {
+          "token": "Webhook secret"
+        }
       }
     },
     "error": {
@@ -24,7 +38,21 @@
       "invalid_url": "Enter a valid base URL and non-empty secret"
     },
     "abort": {
-      "already_configured": "This server is already configured"
+      "already_configured": "This server is already configured",
+      "reauth_successful": "Blink2Video reconnected.",
+      "reconfigure_successful": "Webhook secret updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Monitoring preferences",
+        "description": "Adjust cached-status polling and the age at which readings are considered stale. No camera wake-ups are requested.",
+        "data": {
+          "interval": "Polling interval (seconds)",
+          "stale_minutes": "Stale reading threshold (minutes)"
+        }
+      }
     }
   }
 }

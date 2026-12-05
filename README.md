@@ -1,19 +1,42 @@
-# Blink2Video for Home Assistant (0.1.1)
+# Blink2Video for Home Assistant
 
-Experimental native custom integration for the observed Blink2Video status API. No direct Blink authentication, snapshots, live views or control actions. One cached-status GET per poll; redirects disabled. Not yet tested inside a running Home Assistant instance.
+Battery-friendly, read-only monitoring of your existing [Blink2Video](https://github.com/nico579/blink2video) installation. Unofficial community integration; not affiliated with Blink or Home Assistant.
 
-## Manual installation
-Copy `custom_components/blink2video` into the Home Assistant configuration directory's `custom_components` folder. Restart Home Assistant. Open Settings > Devices & services > Add integration > Blink2Video. Enter the server base URL, webhook secret (not full URL), polling interval (default 60 seconds) and stale threshold (default 180 minutes, adjust to normal camera check-in cadence).
-The secret is stored in HA config entries: protect backups, keep the port private and prefer HTTPS on untrusted networks. To rotate the secret or change intervals in this initial version, remove and re-add the integration; recheck automations and entity IDs.
+## Installation
 
-## Entities
-Bridge connectivity; system armed; camera battery condition, battery low, raw battery signal, voltage in V (raw / 100), raw voltage, Celsius temperature, raw Wi-Fi signal, reported status, reading age, stale, offline and armed. Device metadata includes model and firmware. Camera armed is not assumed to mean motion detection is enabled. Missing values are unknown; API failures make dependent entities unavailable rather than falsely reporting cameras offline. Names are used for identity because upstream does not expose stable IDs; renaming creates new devices.
+**Marketplace:** add `https://github.com/Shotkar/ha-blink2video` as a custom integration repository, install and restart if requested. HACS custom repositories and manual installation (copy `custom_components/blink2video` into HA's configuration directory) are also supported by the layout. The initial v0.1.1 was live-tested on Home Assistant through Marketplace; v0.2.0 is a development update pending live verification.
 
-Use HA automations for low battery, offline, stale and bridge connectivity alerts. No notifications are installed automatically. Avoid triggering on unknown/unavailable transitions without deliberate handling.
+Add Blink2Video from Settings > Devices & services. Use the base server URL (including port) and the secret after `token=` in Blink2Video's Settings > Access & automation. Never paste a secret into a public issue or repository. Only a GET to `/webhook/status` is performed. No snapshots, live sessions, direct Blink requests, motion controls or wake commands.
 
-The observed JSON does not expose last recording timestamp, storage usage, Sync Module signal or reliable battery percentage. The normalized voltage represents reported voltage, not necessarily total battery pack voltage. Missing or nonpositive measurements are unknown. No upstream code copied.
+## Settings
+
+- Polling interval: 60 seconds by default; queries cached bridge data only.
+- Stale threshold: 180 minutes by default. Adjust for the normal reporting cadence of sleeping cameras.
+- Configure: change monitoring preferences without removing the entry.
+- Reconfigure: replace the webhook secret; authentication failures can also start a reauthentication flow. A 403 may mean trusted-host rejection rather than an invalid secret.
+- The bridge URL is intentionally immutable in this release because it is the existing config-entry identity; a different URL requires a new entry.
+- Protect HA backups (credentials are stored in the config entry); use trusted LAN or HTTPS and do not expose an unauthenticated Blink2Video dashboard to the internet.
+
+## Sensors
+
+Each camera: armed, battery condition, low battery, reported voltage (raw / 100), raw voltage, battery signal, temperature, Wi-Fi level, reported status, reading age, estimated last reported timestamp, offline and stale status. System: armed plus total, online, offline, unknown connection, low battery and unknown battery counts. Bridge: connectivity. Existing entity unique IDs are unchanged.
+
+Battery voltage and temperature support measurement statistics. The reported voltage is not necessarily total battery-pack voltage. Wi-Fi and battery signal are raw reported levels, not dBm or percent. Last reported is estimated from response age and the HA clock; a stale reading is not proof of disconnection. Offline and low-battery states are last reported, not real-time. Missing values remain unknown; HTTP failures make dependent entities unavailable. Names are used for identity because the observed API does not expose stable IDs. The camera armed flag is not a verified motion-detection flag. Sync Module storage use, module signal and last clip time are not in the confirmed status API.
+
+## Alerts and dashboard
+
+Import the optional [camera problem/recovery blueprint](https://github.com/Shotkar/ha-blink2video/blob/main/blueprints/automation/blink2video/camera_health.yaml) or [bridge connection blueprint](https://github.com/Shotkar/ha-blink2video/blob/main/blueprints/automation/blink2video/bridge_health.yaml) into Settings > Automations & scenes > Blueprints. Create automations, select the appropriate binary sensors and choose your own notification actions. Use `{{ alert_message }}` as the message. Camera problem alerts may fire for already-active problems when HA starts; recovery requires an actual on-to-off transition. Unknown/unavailable is not treated as offline. Bridge connectivity may be unavailable while the integration is not loaded or awaiting reauth; this blueprint alerts on confirmed off, not unavailable. Blueprints are not installed automatically.
+
+See [dashboard example](docs/dashboard.md) for a native UI layout; adjust entity IDs to your registry. Diagnostics available from the entry menu include only whitelisted aggregate health/configuration metrics; no credentials, URLs, device names or raw records.
 
 ## Development
-Run `python -m unittest discover -s tests -v` and `python -m compileall -q custom_components tests`. HACS directory structure is provided; this private repository is intended for manual installation until public distribution is explicitly approved.
 
-Sources: [Blink2Video](https://github.com/nico579/blink2video), [BlinkPy voltage convention](https://github.com/fronzbot/blinkpy/blob/dev/blinkpy/camera.py), [Home Assistant data coordinator](https://developers.home-assistant.io/docs/integration_fetching_data/).
+```sh
+python -m pip install aiohttp
+python -m compileall -q custom_components tests
+python -m unittest discover -s tests -v
+```
+
+CI checks Python 3.12–3.14, status parsing, the read-only HTTP contract, voltage and missing values. Full HA runtime and blueprint behavior require live testing. No upstream code copied. Local brand assets require HA 2026.3+; older versions may not display them.
+
+[Changelog](CHANGELOG.md) · [Contributing instructions](AGENTS.md) · [License](LICENSE)

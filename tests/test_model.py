@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from datetime import datetime, timezone
 
 spec = importlib.util.spec_from_file_location("model", Path(__file__).parents[1] / "custom_components/blink2video/model.py")
 m = importlib.util.module_from_spec(spec)
@@ -29,4 +30,17 @@ class StatusTests(unittest.TestCase):
     def test_duplicates(self):
         with self.assertRaises(ValueError): m.parse_status({"systems":[{"name":"Home","cameras":[{"name":"a"},{"name":"a"}]}]})
 
+    def test_timestamp(self):
+        now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+        p = {"systems":[{"name":"System","cameras":[{"name":"Camera","age_seconds":3600.25}]}]}
+        d = m.parse_status(p, now)
+        self.assertEqual(d[("camera","System","Camera")]["last_reported"], datetime(2026,1,1,10,59,59,tzinfo=timezone.utc))
+        for value in (None, -1, float("inf"), 1e100):
+            self.assertIsNone(m.last_reported({"age_seconds":value}, now))
+
+    def test_counts(self):
+        counts = m.system_counts([{"online": True, "battery":"ok"}, {"online":False,"battery":"low"}, {}])
+        self.assertEqual(counts, {"camera_count":3,"online_count":1,"offline_count":1,"unknown_connection_count":1,"low_battery_count":1,"unknown_battery_count":1})
+
 if __name__ == "__main__": unittest.main()
+
